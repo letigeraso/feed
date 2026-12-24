@@ -1,0 +1,27 @@
+name: Rotate rows daily
+
+on:
+  schedule:
+    - cron: "37 3 * * *"   # every day, 03:37 UTC (GitHub may start it later)
+  workflow_dispatch:        # "Run workflow" button
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rotate
+  cancel-in-progress: false
+
+jobs:
+  rotate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 rotate.py
+      - name: Publish
+        run: |
+          git config user.name "refresh-bot"
+          git config user.email "refresh-bot@users.noreply.github.com"
+          git add catalog
+          git diff --cached --quiet || git commit -m "Daily rotation $(date -u +%F)"
+          git push
